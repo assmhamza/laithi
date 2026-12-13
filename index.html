@@ -391,9 +391,10 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 }
 
 /* سطر التوقيع في الفوتر */
-.credit{margin-top:12px;padding-top:10px;border-top:1px solid var(--line2);font-size:12.5px;line-height:1.9;color:var(--mut2)}
-.credit .tel{display:inline-block;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-@media(max-width:560px){.credit{font-size:13px}}
+.credit{font-size:14px;line-height:1.75;text-align:center;color:#123B2C;font-weight:700}
+.credit .tel{display:block;margin-top:3px;font-size:13.5px;font-weight:600;color:#1E5C43;letter-spacing:.03em}
+.credit .tel{display:block;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+@media(max-width:560px){.credit{font-size:15px}.credit .tel{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1134,9 +1135,6 @@ function boot(data,meta){
   paintStats();
   renderPicks();
   document.getElementById('foot').innerHTML=
-    'التسجيلات مجموعة من أرشيف الإنترنت ومن مواقع التلاوات، وتُفتح مباشرة من مصادرها. هذه الصفحة فهرس للاستماع، والحقوق لأصحابها.'+
-    '<br>'+ar(grp(META.concerts))+' تلاوة و'+ar(grp(META.hours))+' ساعة، بعد دمج النسخ المتكررة من '+ar(grp(META.rows||0))+
-    ' ملفًا. أماكن معروفة: '+ar(PLACES.length)+' — ومن غير مكان: '+ar(grp(placeCount[UNKNOWN]||0))+' · آخر تحديث للبيانات: '+ar(metaDate())+
     '<div class="credit">تصميم وتجميع ومتابعة... عاصم حمزة<br><span class="tel">01114982069</span></div>';
   refresh();
 }
