@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>window.__bip=null;(function(){try{window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;try{window.dispatchEvent(new Event("laithi-bip"));}catch(x){}});window.addEventListener("appinstalled",function(){window.__bip=null;try{window.dispatchEvent(new Event("laithi-installed"));}catch(x){}});}catch(x){}})();</script>
 <title>منصة القارئ الشيخ محمد الليثي</title>
 <meta name="description" content="تلاوات الشيخ محمد الليثي مجموعة في مكان واحد، مرتبة بالمكان والسنة اللي اتسجلت فيها.">
 <meta name="theme-color" content="#FDFBF6">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -389,7 +391,7 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
   <div class="install" id="installCard" hidden>
     <button class="instBtn" id="installBtn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11"/><path d="M8 10.5L12 14.5l4-4"/><path d="M5 19h14"/></svg>
-      <span>ثبّت المنصة على موبايلك</span>
+      <span id="installLabel">ثبّت المنصة على موبايلك</span>
     </button>
     <button class="instX" id="installX" aria-label="إخفاء زر التثبيت">&times;</button>
     <div class="instHint" id="installHint" hidden>
@@ -903,35 +905,70 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa3';
-var deferredPrompt=null;
+var BUILD='pwa4';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
 function installDismissed(){ try{ return localStorage.getItem('laithi-install-hidden')==='1'; }catch(e){ return false; } }
-function showInstallCard(){
-  var card=document.getElementById('installCard'); if(!card) return;
-  card.hidden = isStandalone() || installDismissed();
+function ua(){ return navigator.userAgent||''; }
+function isIOS(){ return /iPad|iPhone|iPod/.test(ua()) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
+function isInApp(){ return /Telegram|FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|Snapchat/i.test(ua()); }
+function browserMode(){
+  var u=ua();
+  if(isInApp()) return 'inapp';
+  if(isIOS()){
+    if(/CriOS|FxiOS|EdgiOS|OPiOS/.test(u)) return 'iosother';
+    return 'ios';
+  }
+  if(/Firefox|FxiOS/.test(u) && /Android/.test(u)) return 'firefox';
+  return 'prompt';
 }
 function initInstall(){
   var card=document.getElementById('installCard'), btn=document.getElementById('installBtn'),
-      x=document.getElementById('installX'), hint=document.getElementById('installHint');
-  showInstallCard();
+      label=document.getElementById('installLabel'), x=document.getElementById('installX'),
+      hint=document.getElementById('installHint');
   if(!card||!btn) return;
-  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; showInstallCard(); });
-  window.addEventListener('appinstalled',function(){ deferredPrompt=null; card.hidden=true; });
-  btn.addEventListener('click',function(){
-    if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){ deferredPrompt=null; }).catch(function(){}); return; }
-    if(hint){ hint.hidden=!hint.hidden; }
+  var mode=browserMode();
+  function setHint(t){ if(!hint) return; hint.hidden=!t; if(t) hint.innerHTML=t; }
+  function show(){ card.hidden = isStandalone() || installDismissed(); }
+  function noButton(t){ btn.style.display='none'; setHint(t); show(); }
+
+  if(isStandalone()){ card.hidden=true; return; }
+
+  if(mode==='inapp'){
+    noButton('المتصفح اللي جوه التطبيقات ما بيثبّتش تطبيقات. افتح الرابط ده في كروم (أندرويد) أو سفاري (آيفون): <b>assmhamza.github.io/laithi</b>');
+  } else if(mode==='firefox'){
+    noButton('فايرفوكس على أندرويد ما بيثبّتش صفحات كتطبيقات. افتح الرابط ده في كروم أو سامسونج إنترنت: <b>assmhamza.github.io/laithi</b>');
+  } else if(mode==='iosother'){
+    noButton('التثبيت على الآيفون والآيباد من سفاري بس. افتح الرابط ده في سفاري: <b>assmhamza.github.io/laithi</b>');
+  } else if(mode==='ios'){
+    show();
+    if(label) label.textContent='ثبّت المنصة على موبايلك';
+    btn.addEventListener('click',function(){
+      setHint('اضغط زر المشاركة في سفاري، وبعدين «إضافة إلى الشاشة الرئيسية». الأيقونة اللي هتشوفها في الشاشة الرئيسية هي صورة الشيخ بإطار ذهبي.');
+    });
+  } else {
+    /* كروم وإيدج وسامسونج: برومبت حقيقي */
+    show();
+    if(window.__bip){ card.hidden = isStandalone() || installDismissed(); } else { card.hidden = true; }
+    window.addEventListener('laithi-bip',function(){ show(); });
+    btn.addEventListener('click',function(){
+      if(!window.__bip) return;
+      var p=window.__bip; window.__bip=null;
+      try{ p.prompt(); }catch(e){}
+      if(p.userChoice) p.userChoice.then(function(){}).catch(function(){});
+    });
+  }
+  window.addEventListener('laithi-installed',function(){
+    card.hidden=true;
+    try{ localStorage.setItem('laithi-install-hidden','1'); }catch(e){}
   });
   if(x) x.addEventListener('click',function(){ try{ localStorage.setItem('laithi-install-hidden','1'); }catch(e){} card.hidden=true; });
 }
 function registerSW(){
   if(!('serviceWorker' in navigator)) return;
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js').then(function(reg){
-      reg.addEventListener('updatefound',function(){});
-    }).catch(function(){});
+    navigator.serviceWorker.register('sw.js').catch(function(){});
   });
 }
 function fitMenu(){
