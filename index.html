@@ -905,7 +905,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa6';
+var BUILD='pwa7';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
@@ -1116,7 +1116,7 @@ function b64bytes(str){
   for(var i=0;i<n;i++) u[i]=bin.charCodeAt(i);
   return u;
 }
-var DATA_V='?v=4';  /* غيّرها مع كل تحديث للبيانات عشان كاش جيت‌هاب */
+var DATA_V='?v=5';  /* غيّرها مع كل تحديث للبيانات عشان كاش جيت‌هاب */
 function getData(){
   return fetch('data.json'+DATA_V,{cache:'force-cache'}).then(function(r){
     if(!r.ok) throw new Error('no plain data');
