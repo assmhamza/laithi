@@ -389,6 +389,11 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
   .dbtn{grid-area:d;justify-self:end}
   .rd{display:none}
 }
+
+/* سطر التوقيع في الفوتر */
+.credit{margin-top:12px;padding-top:10px;border-top:1px solid var(--line2);font-size:12.5px;line-height:1.9;color:var(--mut2)}
+.credit .tel{display:inline-block;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+@media(max-width:560px){.credit{font-size:13px}}
 </style>
 </head>
 <body>
@@ -1131,7 +1136,8 @@ function boot(data,meta){
   document.getElementById('foot').innerHTML=
     'التسجيلات مجموعة من أرشيف الإنترنت ومن مواقع التلاوات، وتُفتح مباشرة من مصادرها. هذه الصفحة فهرس للاستماع، والحقوق لأصحابها.'+
     '<br>'+ar(grp(META.concerts))+' تلاوة و'+ar(grp(META.hours))+' ساعة، بعد دمج النسخ المتكررة من '+ar(grp(META.rows||0))+
-    ' ملفًا. أماكن معروفة: '+ar(PLACES.length)+' — ومن غير مكان: '+ar(grp(placeCount[UNKNOWN]||0))+' · آخر تحديث للبيانات: '+ar(metaDate());
+    ' ملفًا. أماكن معروفة: '+ar(PLACES.length)+' — ومن غير مكان: '+ar(grp(placeCount[UNKNOWN]||0))+' · آخر تحديث للبيانات: '+ar(metaDate())+
+    '<div class="credit">تصميم وتجميع ومتابعة... عاصم حمزة<br><span class="tel">01114982069</span></div>';
   refresh();
 }
 /* البيانات: data.json لو موجود، وإلا النسختين المضغوطتين data.b64.0 و data.b64.1 */
