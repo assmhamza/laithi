@@ -365,6 +365,23 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
   .mitem .ct{font-size:9.5px}
 }
 
+
+/* ====== صف التلاوة على الشاشات الضيقة: العنوان في سطر كامل، والأزرار تحته ====== */
+.rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.rm{min-width:0}
+.rm>span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rd{white-space:nowrap}
+@media(max-width:560px){
+  .row{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"t t p" "m f d";
+       gap:6px 8px;padding:9px;align-items:center}
+  .rtxt{display:contents}
+  .rt{grid-area:t;min-width:0}
+  .rm{grid-area:m;min-width:0;gap:4px;font-size:11px}
+  .pbtn{grid-area:p;justify-self:end}
+  .fbtn{grid-area:f;justify-self:end}
+  .dbtn{grid-area:d;justify-self:end}
+  .rd{display:none}
+}
 </style>
 </head>
 <body>
@@ -559,7 +576,7 @@ function rowHtml(r,i){
   var fav=isFav(r);
   return '<article class="row'+(i===state.cur?' on':'')+'" data-i="'+i+'">'+
     '<button class="pbtn" data-play="'+i+'" aria-label="تشغيل">'+playIcon(i===state.cur && !au.paused)+'</button>'+
-    '<div class="rtxt"><div class="rt">'+numWrap(esc(clampT(ad(d.text),52)))+'</div><div class="rm">'+meta+'</div></div>'+
+    '<div class="rtxt"><div class="rt" title="'+esc(ad(d.text))+'">'+numWrap(esc(clampT(ad(d.text),52)))+'</div><div class="rm">'+meta+'</div></div>'+
     '<div class="rd"><b>'+numWrap(dur(r.d))+'</b>'+numWrap(sizeTxt(r.z))+'</div>'+
     '<button class="fbtn'+(fav?' on':'')+'" data-fav="'+i+'" aria-label="'+(fav?'إزالة من المفضلة':'إضافة إلى المفضلة')+'" title="'+(fav?'إزالة من المفضلة':'إضافة إلى المفضلة')+'"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-7-9.4A4.1 4.1 0 0112 7.6a4.1 4.1 0 017 3c0 4.8-7 9.4-7 9.4z"/></svg></button>'+
     '<button class="dbtn" data-dl="'+i+'" aria-label="تنزيل التلاوة" title="تنزيل التلاوة"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button></article>';
@@ -905,7 +922,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa7';
+var BUILD='pwa8';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
