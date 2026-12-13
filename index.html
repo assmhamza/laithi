@@ -48,6 +48,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .eyebrow:before{content:'';width:22px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
 h1{font-size:clamp(28px,7.4vw,54px);line-height:1.12;font-weight:800}
 @media(max-width:359px){.portrait{width:104px;height:104px}.portrait span{font-size:21px}h1{font-size:23px}.heroTop{gap:12px}}
+.install[hidden]{display:none}
 .install{margin:14px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#123B2C,#1B5B41);
   border:1px solid rgba(169,131,47,.45);border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(18,59,44,.16)}
 .instBtn{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:#FFFDF8;padding:6px 4px}
@@ -902,7 +903,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa2';
+var BUILD='pwa3';
 var deferredPrompt=null;
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
