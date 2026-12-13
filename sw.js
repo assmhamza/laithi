@@ -1,5 +1,5 @@
 /* service worker — لا يخزّن الصوت أبداً، والبيانات تُجلب من الشبكة أولاً */
-var VER = 'laithi-v1';
+var VER = 'laithi-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function(e){
