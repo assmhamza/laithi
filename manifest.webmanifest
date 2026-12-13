@@ -1,0 +1,27 @@
+{
+  "name": "منصة القارئ الشيخ محمد الليثي",
+  "short_name": "تلاوات الليثي",
+  "description": "تلاوات الشيخ محمد الليثي مجموعة في مكان واحد، مرتبة بالمكان والسنة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/laithi/",
+  "scope": "/laithi/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDFBF6",
+  "theme_color": "#123B2C",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
