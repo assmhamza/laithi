@@ -905,11 +905,10 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa4';
+var BUILD='pwa5';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
-function installDismissed(){ try{ return localStorage.getItem('laithi-install-hidden')==='1'; }catch(e){ return false; } }
 function ua(){ return navigator.userAgent||''; }
 function isIOS(){ return /iPad|iPhone|iPod/.test(ua()) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
 function isInApp(){ return /Telegram|FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|Snapchat/i.test(ua()); }
@@ -923,14 +922,26 @@ function browserMode(){
   if(/Firefox|FxiOS/.test(u) && /Android/.test(u)) return 'firefox';
   return 'prompt';
 }
+/* الإخفاء لليوم الواحد بس؛ ومفتاح الإخفاء الدائم من النسخ القديمة بيتشال */
+function installSnoozeLeft(){
+  try{
+    localStorage.removeItem('laithi-install-hidden');
+    var t=Number(localStorage.getItem('laithi-install-until')||0)||0;
+    return t>Date.now()? t : 0;
+  }catch(e){ return 0; }
+}
+function snoozeInstall(){
+  try{ var d=new Date(); d.setHours(24,0,0,0); localStorage.setItem('laithi-install-until',String(d.getTime())); }catch(e){}
+}
 function initInstall(){
   var card=document.getElementById('installCard'), btn=document.getElementById('installBtn'),
       label=document.getElementById('installLabel'), x=document.getElementById('installX'),
       hint=document.getElementById('installHint');
   if(!card||!btn) return;
   var mode=browserMode();
+  var snoozeLeft=installSnoozeLeft();
   function setHint(t){ if(!hint) return; hint.hidden=!t; if(t) hint.innerHTML=t; }
-  function show(){ card.hidden = isStandalone() || installDismissed(); }
+  function show(){ card.hidden = isStandalone() || snoozeLeft>Date.now(); }
   function noButton(t){ btn.style.display='none'; setHint(t); show(); }
 
   if(isStandalone()){ card.hidden=true; return; }
@@ -948,22 +959,29 @@ function initInstall(){
       setHint('اضغط زر المشاركة في سفاري، وبعدين «إضافة إلى الشاشة الرئيسية». الأيقونة اللي هتشوفها في الشاشة الرئيسية هي صورة الشيخ بإطار ذهبي.');
     });
   } else {
-    /* كروم وإيدج وسامسونج: برومبت حقيقي */
+    /* كروم وإيدج وسامسونج: الكارت ظاهر دايمًا، والقرار وقت الضغط */
     show();
-    if(window.__bip){ card.hidden = isStandalone() || installDismissed(); } else { card.hidden = true; }
-    window.addEventListener('laithi-bip',function(){ show(); });
+    if(label) label.textContent='ثبّت المنصة على موبايلك';
+    function usePrompt(){
+      var p=window.__bip;
+      if(!p) return false;
+      window.__bip=null;
+      setHint('');
+      try{ p.prompt(); }catch(e){ return false; }
+      if(p.userChoice) p.userChoice.then(function(){ card.hidden=true; }).catch(function(){});
+      return true;
+    }
     btn.addEventListener('click',function(){
-      if(!window.__bip) return;
-      var p=window.__bip; window.__bip=null;
-      try{ p.prompt(); }catch(e){}
-      if(p.userChoice) p.userChoice.then(function(){}).catch(function(){});
+      if(usePrompt()) return;
+      setHint('لو نافذة التثبيت ما ظهرتش: افتح قائمة المتصفح (\u22ee) واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
     });
+    window.addEventListener('laithi-bip',function(){ if(window.__bip) setHint(''); });
+    if('serviceWorker' in navigator){
+      try{ navigator.serviceWorker.ready.then(function(){ if(window.__bip) setHint(''); }).catch(function(){}); }catch(e){}
+    }
   }
-  window.addEventListener('laithi-installed',function(){
-    card.hidden=true;
-    try{ localStorage.setItem('laithi-install-hidden','1'); }catch(e){}
-  });
-  if(x) x.addEventListener('click',function(){ try{ localStorage.setItem('laithi-install-hidden','1'); }catch(e){} card.hidden=true; });
+  window.addEventListener('laithi-installed',function(){ card.hidden=true; });
+  if(x) x.addEventListener('click',function(){ snoozeInstall(); card.hidden=true; });
 }
 function registerSW(){
   if(!('serviceWorker' in navigator)) return;
