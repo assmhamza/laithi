@@ -402,6 +402,9 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 .maker .by{margin:0;font-size:14px;font-weight:700;color:#123B2C;line-height:1.7}
 .maker .tel{margin:2px 0 0;font-size:13.5px;font-weight:600;color:#1E5C43;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;letter-spacing:.03em}
 @media(max-width:560px){.maker .by{font-size:15px}.maker .tel{font-size:14px}}
+/* فهرس السور + علامة موضع التوقف */
+.surahint{font-size:11.5px;color:var(--mut);margin:-2px 0 10px;line-height:1.8}
+.tag.pr{color:#1E5C43;border-color:rgba(18,59,44,.18);background:rgba(18,59,44,.05)}
 </style>
 </head>
 <body>
@@ -532,7 +535,7 @@ function norm(t){ return String(t||'').toLowerCase().replace(/[\u064B-\u065F\u06
   .replace(/[\u0622\u0623\u0625]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647'); }
 
 var placeCount={}, PLACES=[];
-var state={view:'all', pl:'all', q:'', list:[], cur:-1, secRows:{}};
+var state={view:'all', pl:'all', q:'', su:'', list:[], cur:-1, secRows:{}};
 /* ===== المفضلة: محفوظة على الجهاز نفسه ===== */
 var FAV_KEY='laithi-fav-v1', FAV={};
 try{ var _fav=JSON.parse(localStorage.getItem(FAV_KEY)||'{}'); if(_fav&&typeof _fav==='object') FAV=_fav; }catch(e){ FAV={}; }
@@ -595,6 +598,8 @@ function rowHtml(r,i){
   if(r._deep) meta+='<span class="tag dp">في نسخة أخرى</span>';
   else if(d.copy) meta+='<span class="tag">نسخة '+ar(d.copy)+'</span>';
   if(r.y && !titleEndsWithYear(ad(d.text),r.y)) meta+='<span class="tag yr">'+numWrap(yr(r.y))+'</span>';
+  var _pt=posGet(r);
+  if(_pt>30) meta+='<span class="tag pr">توقفت عند '+numWrap(dur(_pt))+'</span>';
   var su=(r.s||[]).slice(0,3).join(' · ')+((r.s||[]).length>3?' +'+ar((r.s||[]).length-3):'');
   if(su) meta+='<span>'+esc(su)+'</span>';
   var fav=isFav(r);
@@ -707,20 +712,31 @@ function renderRows(){
     html+='<div class="vhead"><button class="vback" id="vback">كل التلاوات</button><div class="vt"><h2>'+UNKNOWN+'</h2><span>'+ar(state.list.length)+' تلاوة وصلت من غير مكان مذكور في عنوانها أو مصدرها · مرتّبة بالسنين</span></div></div>';
   if(state.view==='fav' && !state.q.trim())
     html+='<div class="vhead"><button class="vback" id="vback">كل التلاوات</button><div class="vt"><h2>المفضلة</h2><span>'+ar(state.list.length)+' تلاوة محفوظة على هذا الجهاز</span></div></div>';
+  if(state.view==='sura' && !state.q.trim()){
+    var _su=null;
+    for(var _z=0;_z<SURAS.length;_z++){ if(SURAS[_z].k===state.su){ _su=SURAS[_z]; break; } }
+    html+='<div class="vhead"><button class="vback" id="vbackSu">فهرس السور</button><div class="vt"><h2>'+esc(_su?_su.name:state.su)+'</h2><span>'+ar(state.list.length)+' تلاوة · مرتّبة بالمكان</span></div></div>';
+  }
   if(state.q.trim()) html+='<div class="resline">'+ar(state.list.length)+' نتيجة</div>';
   if(state.view==='index'){ renderIndex(); return; }
+  if(state.view==='suras'){ renderSuraIndex(); return; }
   for(var i=0;i<secs.length;i++){
     var s=secs[i];
     html+=sectionShell(s.id,s.title,s.sub,s.rows,s.cap,s.more,s.goto);
   }
   if(state.view==='all' && !state.q.trim()){
     html+='<button class="allbtn" id="allPlaces">كل الأماكن ('+ar(PLACES.length)+')</button>';
+    html+='<button class="allbtn" id="allSuras">فهرس السور ('+ar(SURAS.length)+')</button>';
   }
   elList.innerHTML=html;
   var vb=document.getElementById('vback');
   if(vb) vb.addEventListener('click',function(){ state.view='all'; state.pl='all'; refresh(); scrollToList(); });
   var ab=document.getElementById('allPlaces');
   if(ab) ab.addEventListener('click',function(){ state.view='index'; renderRows(); scrollToList(); });
+  var asb=document.getElementById('allSuras');
+  if(asb) asb.addEventListener('click',function(){ state.view='suras'; renderRows(); scrollToList(); });
+  var vbs=document.getElementById('vbackSu');
+  if(vbs) vbs.addEventListener('click',function(){ state.view='suras'; refresh(); scrollToList(); });
   observeSections();
 }
 function renderIndex(){
@@ -773,6 +789,8 @@ function renderMenu(){
   var TOPICON=['star','pin','book'], TOPBG=['a','b','c'];
   h+=menuItem('كل التلاوات',META.concerts||DATA.length,'all',state.view==='all','all','all');
   h+=menuItem('المفضلة',favCount(),'__fav',state.view==='fav','heart','gold');
+  h+='<div class="msub">السور</div>';
+  h+=menuItem('فهرس السور',SURAS.length,'__suras',state.view==='suras'||state.view==='sura','book','c');
   h+='<div class="msub">الأماكن</div>';
   top.forEach(function(p,i){ h+=menuItem(p,placeCount[p],p,state.view==='place'&&state.pl===p,TOPICON[i],TOPBG[i]); });
   if(rest.length) h+='<div class="msub">بقية الأماكن</div>';
@@ -807,6 +825,7 @@ function buildList(){
     /* البحث بيغطي كل التلاوات، مش المكان المفتوح بس */
     if(!searching){
       if(state.view==='place' && (r.p||'')!==state.pl) return false;
+      if(state.view==='sura' && state.su && (r._su||[]).indexOf(state.su)<0) return false;
       if(state.view==='unknown' && r.p) return false;
       return true;
     }
@@ -820,20 +839,140 @@ function buildList(){
 function refresh(){ buildList(); renderMenu(); renderRows(); syncNav(); }
 function scrollToList(){ var tb=document.querySelector('.toolbar'); var th=tb?tb.getBoundingClientRect().height:0; var y=elList.getBoundingClientRect().top+window.scrollY-th-72; window.scrollTo({top:y<0?0:y,behavior:'smooth'}); }
 
+/* ====== فهرس السور: تجميع التلاوات بالسورة ====== */
+var SURA_NAMES=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];  /* ١١٤ سورة بترتيب المصحف */
+function snorm(t){ return norm(t).replace(/\u0621/g,'').replace(/\s+/g,' ').trim(); }
+var SURA_ORDER={};
+(function(){ for(var i=0;i<SURA_NAMES.length;i++) SURA_ORDER[snorm(SURA_NAMES[i])]=i; })();
+var SURA_COUNT={}, SURA_LABEL={}, SURAS=[];
+function suraKeys(r){
+  var out=[];
+  (r.s||[]).forEach(function(x){
+    String(x).split('\u00b7').forEach(function(part){
+      var k=snorm(part);
+      if(!k) return;
+      if(!SURA_LABEL[k]) SURA_LABEL[k]=String(part).trim();
+      if(out.indexOf(k)<0) out.push(k);
+    });
+  });
+  return out;
+}
+function buildSuras(){
+  SURA_COUNT={}; SURAS=[];
+  var i,j,keys;
+  for(i=0;i<DATA.length;i++){
+    keys=DATA[i]._su||[];
+    for(j=0;j<keys.length;j++) SURA_COUNT[keys[j]]=(SURA_COUNT[keys[j]]||0)+1;
+  }
+  var seen={};
+  for(i=0;i<SURA_NAMES.length;i++){
+    var k=snorm(SURA_NAMES[i]);
+    if(SURA_COUNT[k]){ SURAS.push({k:k,name:SURA_NAMES[i],n:SURA_COUNT[k]}); seen[k]=1; }
+  }
+  Object.keys(SURA_COUNT).forEach(function(k2){
+    if(seen[k2]) return;
+    SURAS.push({k:k2,name:SURA_LABEL[k2]||k2,n:SURA_COUNT[k2]});
+  });
+}
+function renderSuraIndex(){
+  var h='<div class="ghead" style="margin-top:6px"><h2>فهرس السور</h2><span class="cnt">'+ar(SURAS.length)+' سورة</span><span class="rule"></span></div>'+
+    '<div class="surahint">دوس على اسم السورة تشوف كل تلاواتها، مرتّبة بالمكان. الفهرس بيشمل التلاوات اللي ليها سورة معروفة في بيانات المنصة.</div>'+
+    '<div class="pidx" id="sidx"></div>';
+  elList.innerHTML=h;
+  var box=document.getElementById('sidx'), s='', i;
+  for(i=0;i<SURAS.length;i++){
+    s+='<button class="prow" data-gosu="'+esc(SURAS[i].k)+'"><span>'+esc(SURAS[i].name)+'</span><span class="pc">'+ar(SURAS[i].n)+'</span></button>';
+  }
+  box.innerHTML=s;
+  box.addEventListener('click',function(ev){
+    var g=ev.target.closest('[data-gosu]');
+    if(g){ state.view='sura'; state.su=g.getAttribute('data-gosu'); refresh(); scrollToList(); }
+  });
+}
+
+/* ====== حفظ موضع التشغيل: لكل تلاوة + استكمال بعد تحديث الصفحة ====== */
+var POS_KEY='laithi-pos-v1', LAST_KEY='laithi-last-v1';
+var POS={}, LAST=null;
+try{ var _pos=JSON.parse(localStorage.getItem(POS_KEY)||'{}'); if(_pos&&typeof _pos==='object') POS=_pos; }catch(e){ POS={}; }
+try{ LAST=JSON.parse(localStorage.getItem(LAST_KEY)||'null'); }catch(e){ LAST=null; }
+function posSave(){ try{ localStorage.setItem(POS_KEY,JSON.stringify(POS)); }catch(e){} }
+function lastSave(){ try{ localStorage.setItem(LAST_KEY,JSON.stringify(LAST)); }catch(e){} }
+function posGet(r){
+  if(!r||!r.id) return 0;
+  var p=POS[String(r.id)]; if(!p) return 0;
+  var t=+p.t||0, d=+p.d||0;
+  if(d&&t>=d-5) return 0;
+  return t>4? t : 0;
+}
+function posPrune(){
+  var keys=Object.keys(POS); if(keys.length<=300) return;
+  keys.sort(function(a,b){ return (POS[a].ts||0)-(POS[b].ts||0); });
+  for(var i=0;i<keys.length-300;i++) delete POS[keys[i]];
+}
+var curRowObj=null, _posAt=0;
+function savePos(force){
+  var r=curRowObj; if(!r||!r.id) return;
+  var now=Date.now();
+  if(!force && now-_posAt<4000) return;
+  _posAt=now;
+  var t=au.currentTime||0, d=au.duration||0, k=String(r.id);
+  if(d&&t>=d-5){ if(POS[k]){ delete POS[k]; posPrune(); posSave(); } }
+  else if(t>4){ POS[k]={t:Math.round(t),d:Math.round(d||0),ts:now}; posPrune(); posSave(); }
+  LAST={id:k,t:Math.round(t),playing:!au.paused,ts:now}; lastSave();
+}
+au.addEventListener('timeupdate',function(){ savePos(false); });
+au.addEventListener('play',function(){ savePos(true); });
+au.addEventListener('pause',function(){ savePos(true); });
+au.addEventListener('seeked',function(){ savePos(true); });
+window.addEventListener('pagehide',function(){ savePos(true); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden) savePos(true); });
+function paintTrack(r){
+  document.getElementById('pt').textContent=ad(dispTitle(r.t).text);
+  document.getElementById('ps').textContent=[r.p,r.y?yr(r.y):'',r.n>1?('نسخة '+ar(r.ci)+' من '+ar(r.n)):''].filter(Boolean).join(' · ')||'تسجيل';
+  document.getElementById('tdur').textContent=dur(r.d);
+}
+function resumeLast(){
+  if(!LAST||!LAST.id) return;
+  var id=String(LAST.id), i=-1, r=null, k;
+  for(k=0;k<state.list.length;k++){ if(String(state.list[k].id)===id){ i=k; r=state.list[k]; break; } }
+  if(!r){ for(k=0;k<DATA.length;k++){ if(String(DATA[k].id)===id){ r=DATA[k]; break; } } }
+  if(!r) return;
+  var t=posGet(r); if(t<=4) t=+LAST.t||0; if(t<=1) return;
+  curRowObj=r; curIdx=i; state.cur=i;
+  syncFavBtn();
+  au.src=r.u; au.preload='metadata'; au.load();
+  setMediaSession(r);
+  paintTrack(r);
+  var seek=function(){ try{ au.currentTime=t; }catch(e){} };
+  if(au.readyState>=1) seek(); else au.addEventListener('loadedmetadata',seek,{once:true});
+  syncNav(); syncIcons();
+  if(LAST.playing){
+    au.play().then(function(){ toast('كمّلت من '+dur(t)); }).catch(function(){
+      document.getElementById('ppIcon').innerHTML='<path d="M8 5v14l11-7z"/>';
+      toast('التلاوة واقفة عند '+dur(t)+' — دوس تشغيل لتكملة');
+    });
+  } else {
+    toast('رجعت لموضعك: '+dur(t));
+  }
+}
+
 var curIdx=-1;
 function play(i){
   var r=state.list[i]; if(!r) return;
   if(curIdx===i && !au.paused){ au.pause(); return; }
   if(curIdx!==i){
-    curIdx=i; state.cur=i;
+    curIdx=i; state.cur=i; curRowObj=r;
     syncFavBtn();
     au.src=r.u; au.preload='metadata'; au.load();
     setMediaSession(r);
-    document.getElementById('pt').textContent=ad(dispTitle(r.t).text);
-    document.getElementById('ps').textContent=[r.p,r.y?yr(r.y):'',r.n>1?('نسخة '+ar(r.ci)+' من '+ar(r.n)):''].filter(Boolean).join(' · ')||'تسجيل';
-    document.getElementById('tdur').textContent=dur(r.d);
+    paintTrack(r);
+    var rt=posGet(r);
+    if(rt>4){
+      au.addEventListener('loadedmetadata',function(){ try{ au.currentTime=rt; }catch(e){} },{once:true});
+      toast('كمّل من '+dur(rt));
+    }
     syncNav(); syncIcons();
-  }
+  } else { curRowObj=r; }
   au.play().catch(function(){});
 }
 function syncIcons(){
@@ -947,7 +1086,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa8';
+var BUILD='pwa9';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
@@ -1097,6 +1236,7 @@ elMenuList.addEventListener('click',function(ev){
   if(v==='all'){ state.view='all'; state.pl='all'; }
   else if(v==='__idx'){ state.view='index'; }
   else if(v==='__fav'){ state.view='fav'; state.pl='all'; }
+  else if(v==='__suras'){ state.view='suras'; }
   else if(v===UNKNOWN){ state.view='unknown'; state.pl=UNKNOWN; }
   else { state.view='place'; state.pl=v; }
   refresh(); scrollToList();
@@ -1112,7 +1252,7 @@ document.getElementById('picks').addEventListener('click',function(ev){
 var qt;
 elQ.addEventListener('input',function(){ clearTimeout(qt); qt=setTimeout(function(){
   state.q=elQ.value;
-  if(state.q.trim() && (state.view==='index')) state.view='all';
+  if(state.q.trim() && (state.view==='index'||state.view==='suras')) state.view='all';
   refresh(); if(state.q.trim()) scrollToList();
 },120); });
 
@@ -1139,16 +1279,19 @@ function boot(data,meta){
   META=meta||{}; DATA=data;
   DATA.forEach(function(r){
     r._h=norm(r.t+' '+(r.s||[]).join(' ')+' '+(r.p||'')+' '+(r.y||'')+' '+(r.k||''));
+    r._su=suraKeys(r);
     var p=r.p||UNKNOWN; placeCount[p]=(placeCount[p]||0)+1;
   });
   PLACES=Object.keys(placeCount).filter(function(k){return k!==UNKNOWN;})
     .sort(function(a,b){return placeCount[b]-placeCount[a]||a.localeCompare(b,'ar');});
   META.concerts=META.concerts||DATA.length;
+  buildSuras();
   paintStats();
   renderPicks();
   document.getElementById('foot').innerHTML=
     '<div class="credit">تصميم وتجميع ومتابعة... عاصم حمزة<br><span class="tel">01114982069</span></div>';
   refresh();
+  resumeLast();
 }
 /* البيانات: data.json لو موجود، وإلا النسختين المضغوطتين data.b64.0 و data.b64.1 */
 function b64bytes(str){
