@@ -19,6 +19,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="application-name" content="تلاوات الليثي">
 
+<link rel="preconnect" href="https://archive.org" crossorigin>
+<link rel="preconnect" href="https://github.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest?v=7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="تلاوات الليثي">
@@ -405,6 +407,12 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 /* فهرس السور + علامة موضع التوقف */
 .surahint{font-size:11.5px;color:var(--mut);margin:-2px 0 10px;line-height:1.8}
 .tag.pr{color:#1E5C43;border-color:rgba(18,59,44,.18);background:rgba(18,59,44,.05)}
+/* حالة تحميل الصوت: دايرة بتلف على زرار التشغيل */
+.pbtn.loading{position:relative}
+.pbtn.loading svg{opacity:.2}
+.pbtn.loading:after{content:'';position:absolute;inset:11px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.38);border-top-color:#fff;animation:lspin .8s linear infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -945,6 +953,7 @@ function resumeLast(){
   paintTrack(r);
   var seek=function(){ try{ au.currentTime=t; }catch(e){} };
   if(au.readyState>=1) seek(); else au.addEventListener('loadedmetadata',seek,{once:true});
+  loadState(true);
   syncNav(); syncIcons();
   if(LAST.playing){
     au.play().then(function(){ toast('كمّلت من '+dur(t)); }).catch(function(){
@@ -957,6 +966,32 @@ function resumeLast(){
 }
 
 var curIdx=-1;
+/* ====== حالة التحميل وفشل التشغيل: مفيش سكوت لو الصوت اتأخر أو فشل ====== */
+var _loadT=null;
+function loadState(on){
+  clearTimeout(_loadT);
+  if(curIdx>=0){
+    var b=elList.querySelector('.row[data-i="'+curIdx+'"] .pbtn');
+    if(b) b.classList.toggle('loading',!!on);
+  }
+  var ps=document.getElementById('ps');
+  if(on){
+    if(ps) ps.textContent='جارٍ التحميل…';
+    _loadT=setTimeout(function(){ loadState(false); playFailed('slow'); },25000);
+  } else if(curRowObj){ paintTrack(curRowObj); }
+}
+function playFailed(kind){
+  var r=curRowObj;
+  var host='';
+  try{ host=new URL(r.u).hostname; }catch(e){}
+  var msg = kind==='media'
+    ? 'الجهاز مش قادر يشغّل التلاوة دي. جرّب زرار التنزيل ⤓ أو افتحها في تبويب جديد.'
+    : 'الصوت بيتأخر في التحميل من السيرفر. جرّب تشغيلها تاني، أو نزّلها ⤓.';
+  toast(msg);
+  try{ console.warn('laithi audio '+(kind||'')+' host='+host+' err='+(au.error?au.error.code:'-')+' src='+(r?r.u:'')); }catch(e){}
+}
+au.addEventListener('playing',function(){ loadState(false); });
+au.addEventListener('error',function(){ if(au.error){ loadState(false); playFailed('media'); } });
 function play(i){
   var r=state.list[i]; if(!r) return;
   if(curIdx===i && !au.paused){ au.pause(); return; }
@@ -966,6 +1001,7 @@ function play(i){
     au.src=r.u; au.preload='metadata'; au.load();
     setMediaSession(r);
     paintTrack(r);
+    loadState(true);
     var rt=posGet(r);
     if(rt>4){
       au.addEventListener('loadedmetadata',function(){ try{ au.currentTime=rt; }catch(e){} },{once:true});
@@ -1086,7 +1122,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa9';
+var BUILD='pwa10';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
