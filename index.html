@@ -75,13 +75,13 @@ h1{font-size:clamp(25px,6.7vw,48px);line-height:1.12;font-weight:800}
 .stat{border:1px solid var(--line);background:linear-gradient(180deg,rgba(212,175,55,.07),rgba(212,175,55,.02));border-radius:12px;padding:10px 12px;text-align:center}
 .stat b{display:block;font-size:19px;font-weight:700;color:var(--gold2);line-height:1.2}
 .stat span{font-size:11.5px;color:var(--mut)}
-.portrait{flex:0 0 auto;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;position:relative;
+.portrait{flex:0 0 auto;width:132px;height:132px;border-radius:18px;display:grid;place-items:center;position:relative;
   border:1px solid rgba(212,175,55,.35);background:radial-gradient(circle at 50% 30%,rgba(212,175,55,.16),rgba(212,175,55,.02) 70%)}
-.portrait:after{content:'';position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(212,175,55,.18)}
-.portrait .ring{position:absolute;inset:-9px;border-radius:50%;pointer-events:none;opacity:.5;
+.portrait:after{content:'';position:absolute;inset:7px;border-radius:12px;border:1px solid rgba(212,175,55,.18)}
+.portrait .ring{display:none;position:absolute;inset:-9px;border-radius:18px;pointer-events:none;opacity:.5;
   background:no-repeat center/contain;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><g fill='none' stroke='%23d4af37' stroke-width='1'><rect x='26' y='26' width='68' height='68'/><rect x='26' y='26' width='68' height='68' transform='rotate(45 60 60)'/><circle cx='60' cy='60' r='56' opacity='.5'/></g></svg>")}
 .portrait span{font-size:26px;font-weight:700}
-.portrait img{width:100%;height:100%;object-fit:cover;border-radius:50%;position:absolute;inset:0}
+.portrait img{width:100%;height:100%;object-fit:cover;border-radius:17px;position:absolute;inset:0}
 @media(min-width:760px){.portrait{width:188px;height:188px}.portrait span{font-size:42px}}
 .toolbar{position:sticky;top:0;z-index:30;padding:10px 0 8px;background:rgba(8,9,11,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line2)}
 .search{position:relative}
