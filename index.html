@@ -1063,7 +1063,9 @@ function trySource(i,at){
 function startSource(r,at){
   _chain=srcCandidates(r);
   if(!_chain.length){ playFailed('media'); return; }
-  var pref=srcPref(); if(pref>=_chain.length) pref=0;
+  var pref=srcPref();
+  /* متبدأش من التحميل الكامل لو فيه مصدر تشغيل مباشر متاح */
+  if(pref>=_chain.length-1) pref=0;
   trySource(pref,at||0);
 }
 au.addEventListener('playing',function(){
@@ -1209,7 +1211,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa12';
+var BUILD='pwa13';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
