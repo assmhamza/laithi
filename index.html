@@ -948,7 +948,8 @@ function resumeLast(){
   var t=posGet(r); if(t<=4) t=+LAST.t||0; if(t<=1) return;
   curRowObj=r; curIdx=i; state.cur=i;
   syncFavBtn();
-  au.src=r.u; au.preload='metadata'; au.load();
+  _usingBlob=false;
+  au.src=srcUrl(r.u); au.preload='metadata'; au.load();
   setMediaSession(r);
   paintTrack(r);
   var seek=function(){ try{ au.currentTime=t; }catch(e){} };
@@ -977,7 +978,7 @@ function loadState(on){
   var ps=document.getElementById('ps');
   if(on){
     if(ps) ps.textContent='جارٍ التحميل…';
-    _loadT=setTimeout(function(){ loadState(false); playFailed('slow'); },25000);
+    _loadT=setTimeout(function(){ if(_fbActive) return; loadState(false); playFailed('slow'); },25000);
   } else if(curRowObj){ paintTrack(curRowObj); }
 }
 function playFailed(kind){
@@ -990,23 +991,77 @@ function playFailed(kind){
   toast(msg);
   try{ console.warn('laithi audio '+(kind||'')+' host='+host+' err='+(au.error?au.error.code:'-')+' src='+(r?r.u:'')); }catch(e){}
 }
-au.addEventListener('playing',function(){ loadState(false); });
-au.addEventListener('error',function(){ if(au.error){ loadState(false); playFailed('media'); } });
+/* ====== مصدر بديل للتشغيل: لو المتصفح رفض الرابط المباشر، بنجيب الملف نفسه ونشغّله من الذاكرة ====== */
+var _blobUrl=null, _fbTried=false, _fbActive=false, _usingBlob=false;
+var DIRECT_KEY='laithi-direct-v1';
+function directOk(){
+  try{
+    if(localStorage.getItem(DIRECT_KEY)!=='0') return true;
+    var ts=+localStorage.getItem(DIRECT_KEY+'-ts')||0;
+    return (Date.now()-ts) > 86400000;   /* بعد يوم بنجرّب الرابط المباشر تاني */
+  }catch(e){ return true; }
+}
+function directMark(ok){
+  try{ localStorage.setItem(DIRECT_KEY, ok?'1':'0'); if(!ok) localStorage.setItem(DIRECT_KEY+'-ts',String(Date.now())); }catch(e){}
+}
+function srcUrl(u){ return String(u||'').replace(/^http:\/\//i,'https://'); }
+function blobClear(){ if(_blobUrl){ try{ URL.revokeObjectURL(_blobUrl); }catch(e){} _blobUrl=null; } }
+function blobPlay(r,at,autoplay){
+  if(!r||!r.u) return;
+  _fbActive=true; loadState(true);
+  fetch(srcUrl(r.u),{mode:'cors'}).then(function(res){
+    if(!res.ok) throw new Error('http '+res.status);
+    return res.blob();
+  }).then(function(blob){
+    if(!blob||blob.size<2000) throw new Error('empty');
+    blobClear();
+    _blobUrl=URL.createObjectURL(blob);
+    _usingBlob=true;
+    au.src=_blobUrl; au.preload='auto'; au.load();
+    var seek=function(){ if(at>4){ try{ au.currentTime=at; }catch(e){} } };
+    if(au.readyState>=1) seek(); else au.addEventListener('loadedmetadata',seek,{once:true});
+    _fbActive=false;
+    if(autoplay!==false) au.play().catch(function(){});
+  }).catch(function(e){
+    _fbActive=false; loadState(false);
+    try{ console.warn('laithi blob fallback failed', e&&e.message); }catch(x){}
+    playFailed('media');
+  });
+}
+au.addEventListener('playing',function(){ loadState(false); if(!_usingBlob) directMark(true); });
+au.addEventListener('error',function(){
+  if(!au.error) return;
+  if(!_usingBlob && curRowObj && !_fbTried){
+    _fbTried=true; directMark(false);
+    toast('بنجرب طريقة تانية للتشغيل…');
+    blobPlay(curRowObj, posGet(curRowObj)||Math.max(0,au.currentTime||0), true);
+    return;
+  }
+  loadState(false);
+  playFailed('media');
+});
 function play(i){
   var r=state.list[i]; if(!r) return;
   if(curIdx===i && !au.paused){ au.pause(); return; }
   if(curIdx!==i){
     curIdx=i; state.cur=i; curRowObj=r;
     syncFavBtn();
-    au.src=r.u; au.preload='metadata'; au.load();
+    blobClear(); _fbTried=false;
+    var rt=posGet(r);
+    if(directOk()){
+      _usingBlob=false;
+      au.src=srcUrl(r.u); au.preload='metadata'; au.load();
+      if(rt>4){
+        au.addEventListener('loadedmetadata',function(){ try{ au.currentTime=rt; }catch(e){} },{once:true});
+        toast('كمّل من '+dur(rt));
+      }
+    } else {
+      au.removeAttribute('src'); au.load();
+      blobPlay(r,rt,true);
+    }
     setMediaSession(r);
     paintTrack(r);
     loadState(true);
-    var rt=posGet(r);
-    if(rt>4){
-      au.addEventListener('loadedmetadata',function(){ try{ au.currentTime=rt; }catch(e){} },{once:true});
-      toast('كمّل من '+dur(rt));
-    }
     syncNav(); syncIcons();
   } else { curRowObj=r; }
   au.play().catch(function(){});
@@ -1122,7 +1177,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa10';
+var BUILD='pwa11';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
