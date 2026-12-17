@@ -59,7 +59,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .heroTxt{min-width:0}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:.2em;color:var(--gold)}
 .eyebrow:before{content:'';width:22px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
-h1{font-size:clamp(25px,6.7vw,48px);line-height:1.12;font-weight:800}
+h1{font-size:clamp(22px,6.2vw,46px);line-height:1.14;font-weight:800;overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:359px){.portrait{width:104px;height:104px}.portrait span{font-size:21px}h1{font-size:21px}.heroTop{gap:12px}}
 .install[hidden]{display:none}
 .install{margin:14px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#123B2C,#1B5B41);
@@ -73,7 +73,7 @@ h1{font-size:clamp(25px,6.7vw,48px);line-height:1.12;font-weight:800}
 @media(max-width:400px){.tagline{font-size:12.5px}}
 .lead{margin:12px 0 0;max-width:46ch;color:#cfc9be;font-size:clamp(13.5px,3.6vw,16px)}
 .sub{margin:8px 0 0;max-width:46ch;color:var(--mut);font-size:clamp(12.5px,3.2vw,14px)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line2)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line2)}
 .stat{border:1px solid var(--line);background:linear-gradient(180deg,rgba(212,175,55,.07),rgba(212,175,55,.02));border-radius:12px;padding:10px 12px;text-align:center}
 .stat b{display:block;font-size:19px;font-weight:700;color:var(--gold2);line-height:1.2}
 .stat span{font-size:11.5px;color:var(--mut)}
@@ -414,13 +414,27 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
   border:2px solid rgba(255,255,255,.38);border-top-color:#fff;animation:lspin .8s linear infinite}
 @keyframes lspin{to{transform:rotate(360deg)}}
 
-.fixbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#fdf3e0;border-bottom:1px solid #eddcc0;font-size:12.5px;color:#6b4c12}
+.fixbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#fdf3e0;border-bottom:1px solid #eddcc0;font-size:12.5px;color:#6b4c12;max-width:100%}
 .fixbar[hidden]{display:none}
-.fixbar span{flex:1 1 100%;line-height:1.5}
-.fixbar button{flex:0 0 auto;border:1px solid #d9b979;background:#fff;color:#5c4110;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}
+.fbcode{flex:0 0 auto;background:#8a5a00;color:#fff;border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.fbcode:empty{display:none}
+.fixbar>span{flex:1 1 140px;min-width:0;line-height:1.55;overflow-wrap:anywhere}
+.fbacts{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 100%}
+.fixbar button{flex:0 0 auto;max-width:100%;border:1px solid #d9b979;background:#fff;color:#5c4110;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:normal}
 .fixbar button:active{transform:scale(.98)}
 .fixbar button.busy{opacity:.6}
 .fixbar button.done{border-color:#2f7d5b;color:#2f7d5b}
+
+@media(max-width:430px){
+  .heroTop{display:flex;flex-direction:column;align-items:stretch;gap:16px;text-align:center}
+  .portrait{order:-1;margin:0 auto}
+  .heroTxt{width:100%;min-width:0}
+  .eyebrow,.tagline,.lead,.sub{text-align:center}
+  .eyebrow{justify-content:center}
+  .stats{gap:8px}
+  .stat{padding:9px 7px}
+  .fixbar{gap:6px;padding:9px 10px}
+}
 </style>
 </head>
 <body>
@@ -491,9 +505,12 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 
 <div class="player" role="region" aria-label="المشغّل">
   <div class="fixbar" id="fixbar" hidden>
-    <span>المشغّل واقف على الجهاز ده — جرّب فتحها في تاب جديد أو نزّلها.</span>
-    <button type="button" id="fbOpen">افتح في تاب جديد</button>
-    <button type="button" id="fbDl">نزّل ⤓</button>
+    <b class="fbcode" id="fbCode"></b>
+    <span>المشغّل واقف على الجهاز ده. جرّب تفتحها في تاب جديد أو تنزّلها.</span>
+    <div class="fbacts">
+      <button type="button" id="fbOpen">افتح في تاب جديد</button>
+      <button type="button" id="fbDl">نزّل ⤓</button>
+    </div>
   </div>
   <div class="pinner">
     <button class="pbig" id="pp" aria-label="تشغيل"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M8 5v14l11-7z"/></svg></button>
@@ -1013,6 +1030,8 @@ function playFailed(kind){
   try{ host=new URL(r.u).hostname; }catch(e){}
   var code=au.error?au.error.code:0;
   var tag=(code?(' ('+ar(code)+'/'+ar(_curCand+1)+')'):'');
+  var fbc=document.getElementById('fbCode');
+  if(fbc) fbc.textContent = code ? ('كود '+ar(code)+' · مصدر '+ar(_curCand+1)) : '';
   var msg = kind==='media'
     ? 'الجهاز مش قادر يشغّل التلاوة دي.'+tag+' جرّب زرار التنزيل ⤓ أو افتحها في تبويب جديد.'
     : 'الصوت بيتأخر في التحميل من السيرفر.'+tag+' جرّب تشغيلها تاني، أو نزّلها ⤓.';
@@ -1236,7 +1255,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa14';
+var BUILD='pwa15';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
