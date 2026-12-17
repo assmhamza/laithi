@@ -413,6 +413,14 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 .pbtn.loading:after{content:'';position:absolute;inset:11px;border-radius:50%;
   border:2px solid rgba(255,255,255,.38);border-top-color:#fff;animation:lspin .8s linear infinite}
 @keyframes lspin{to{transform:rotate(360deg)}}
+
+.fixbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#fdf3e0;border-bottom:1px solid #eddcc0;font-size:12.5px;color:#6b4c12}
+.fixbar[hidden]{display:none}
+.fixbar span{flex:1 1 100%;line-height:1.5}
+.fixbar button{flex:0 0 auto;border:1px solid #d9b979;background:#fff;color:#5c4110;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}
+.fixbar button:active{transform:scale(.98)}
+.fixbar button.busy{opacity:.6}
+.fixbar button.done{border-color:#2f7d5b;color:#2f7d5b}
 </style>
 </head>
 <body>
@@ -482,6 +490,11 @@ footer{border-top:1px solid var(--line2);color:var(--mut2)}
 </div>
 
 <div class="player" role="region" aria-label="المشغّل">
+  <div class="fixbar" id="fixbar" hidden>
+    <span>المشغّل واقف على الجهاز ده — جرّب فتحها في تاب جديد أو نزّلها.</span>
+    <button type="button" id="fbOpen">افتح في تاب جديد</button>
+    <button type="button" id="fbDl">نزّل ⤓</button>
+  </div>
   <div class="pinner">
     <button class="pbig" id="pp" aria-label="تشغيل"><svg viewBox="0 0 24 24" id="ppIcon"><path d="M8 5v14l11-7z"/></svg></button>
     <div class="pmeta">
@@ -984,14 +997,27 @@ function loadState(on){
     },25000);
   } else if(curRowObj){ paintTrack(curRowObj); }
 }
+var fixbar=document.getElementById('fixbar');
+function fixShow(on){ if(fixbar) fixbar.hidden=!on; }
+if(fixbar){
+  document.getElementById('fbOpen').addEventListener('click',function(){
+    var r=curRowObj; if(!r) return; window.open(r.u,'_blank','noopener');
+  });
+  document.getElementById('fbDl').addEventListener('click',function(){
+    var r=curRowObj; if(!r) return; download(r,this);
+  });
+}
 function playFailed(kind){
   var r=curRowObj;
   var host='';
   try{ host=new URL(r.u).hostname; }catch(e){}
+  var code=au.error?au.error.code:0;
+  var tag=(code?(' ('+ar(code)+'/'+ar(_curCand+1)+')'):'');
   var msg = kind==='media'
-    ? 'الجهاز مش قادر يشغّل التلاوة دي. جرّب زرار التنزيل ⤓ أو افتحها في تبويب جديد.'
-    : 'الصوت بيتأخر في التحميل من السيرفر. جرّب تشغيلها تاني، أو نزّلها ⤓.';
+    ? 'الجهاز مش قادر يشغّل التلاوة دي.'+tag+' جرّب زرار التنزيل ⤓ أو افتحها في تبويب جديد.'
+    : 'الصوت بيتأخر في التحميل من السيرفر.'+tag+' جرّب تشغيلها تاني، أو نزّلها ⤓.';
   toast(msg);
+  fixShow(kind==='media');
   try{ console.warn('laithi audio '+(kind||'')+' host='+host+' err='+(au.error?au.error.code:'-')+' src='+(r?r.u:'')); }catch(e){}
 }
 /* ====== سلسلة مصادر التشغيل: رابط archive.org → رابط serve (سيرفر تاني) → تحميل كامل من الذاكرة ====== */
@@ -1069,7 +1095,7 @@ function startSource(r,at){
   trySource(pref,at||0);
 }
 au.addEventListener('playing',function(){
-  loadState(false);
+  loadState(false); fixShow(false);
   if(!_usingBlob && _curCand<2) srcSetPref(_curCand);
 });
 au.addEventListener('error',function(){
@@ -1088,7 +1114,6 @@ function play(i){
     syncFavBtn();
     blobClear(); _usingBlob=false; _chain=[];
     try{ au.pause(); }catch(e){}
-    au.removeAttribute('src'); au.load();
     var rt=posGet(r);
     setMediaSession(r);
     paintTrack(r);
@@ -1211,7 +1236,7 @@ document.getElementById('pp').addEventListener('click',function(){
     if(e.key==='ArrowLeft'){ var p1=Math.max(0,(au.currentTime-5)/(au.duration||1)); paint(p1); au.currentTime=Math.max(0,au.currentTime-5); e.preventDefault(); }
     if(e.key==='ArrowRight'){ var p2=Math.min(1,(au.currentTime+5)/(au.duration||1)); paint(p2); au.currentTime=Math.min(au.duration||0,au.currentTime+5); e.preventDefault(); } });
 })();
-var BUILD='pwa13';
+var BUILD='pwa14';
 function isStandalone(){
   try{ return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){ return false; }
 }
