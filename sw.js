@@ -14,7 +14,7 @@ self.addEventListener('activate', function(e){
   );
 });
 
-function isData(url){ return /data\.b64\.\d|meta\.json/.test(url); }
+function isData(url){ return /data\.b64\.\d|data\.json|meta\.json/.test(url); }
 function isShell(url){ return /\/laithi\/($|index\.html|manifest\.webmanifest|icon-\d+\.png|icon-maskable-512\.png)/.test(url); }
 
 self.addEventListener('fetch', function(e){
